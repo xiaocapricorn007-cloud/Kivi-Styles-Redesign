@@ -15,20 +15,20 @@ The repository contains the **MockOS Prototype**, a web-based React (Vite) appli
    - Expanding hover zones reveal contextual controls: Active App detection, Styles overriding, and Meeting Notes toggle.
 
 2. **The First-Launch Tutorial (`Tutorial.tsx`)**:
-   - A premium, full-screen 11-slide onboarding experience.
+   - A premium, full-screen 10-slide onboarding experience.
    - Educates users on the core interactions (`fn` activation, `fn + ^` degree shifting).
    - Simulates the onboarding Style Survey across various domains (Developer, Personal, Work).
-   - Persists state in `localStorage` to ensure it only runs on first launch.
+   - Shown when the WhisPURR window is first opened after a page load.
 
 3. **The Styles Dashboard (`WhispurrApp.tsx`)**:
    - A heavy glassmorphism UI offering deep customization.
-   - **6 Semantic Modes**: Work Messaging, Personal Messaging, Email, Developer, Prompting, Other Apps.
+   - **5 Modes**: Formal, Casual, Developer, Prompts, Other apps. The first four are on the dial.
    - **Script Engine**: A toggle for Native vs. Romanized output.
    - **Custom Rules & Dictionary**: Allows users to enforce personal formatting and phonetic corrections.
 
 4. **The Transformation Engine (`transformEngine.ts`)**:
-   - Leverages `gemini-3.7-flash` via the Gemini API.
-   - Maps the 6 semantic modes, transcription input, and degree toggles into strict system prompts.
+   - Leverages `gemini-3.6-flash` via the Gemini API.
+   - Sends the mode, the transcript and the chosen script to the model, and falls back to local rules.
 
 5. **Design System & Typography**:
    - Fully unified under the **Editorial Font** (Newsreader/PP Editorial New) for a highly polished, magazine-like premium feel.
