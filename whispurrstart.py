@@ -16,7 +16,7 @@ def start_react_app():
     print("--- WhisPURR (Kivi) Startup Script ---")
     
     try:
-        subprocess.run(['npm', '--version'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, shell=True)
+        subprocess.run(['npm', '--version'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, shell=os.name == 'nt')
     except Exception:
         print("Error: 'npm' is not found. Please ensure Node.js is installed.")
         sys.exit(1)
@@ -24,7 +24,7 @@ def start_react_app():
     node_modules = os.path.join(app_dir, 'node_modules')
     if not os.path.exists(node_modules):
         print("node_modules not found. Running 'npm install'...")
-        subprocess.run(['npm', 'install'], cwd=app_dir, shell=True)
+        subprocess.run(['npm', 'install'], cwd=app_dir, shell=os.name == 'nt')
 
     print("Starting Kivi MockOS (React App)...")
     
@@ -35,7 +35,7 @@ def start_react_app():
         
         threading.Thread(target=open_browser, daemon=True).start()
         
-        subprocess.run(['npm', 'run', 'dev'], cwd=app_dir, shell=True)
+        subprocess.run(['npm', 'run', 'dev'], cwd=app_dir, shell=os.name == 'nt')
     except KeyboardInterrupt:
         print("\nShutting down WhisPURR...")
 
