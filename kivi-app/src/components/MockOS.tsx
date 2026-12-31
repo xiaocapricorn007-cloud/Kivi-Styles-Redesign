@@ -1,8 +1,11 @@
 import { useState, useEffect, memo, useRef } from 'react';
-import { Mail, Terminal, Sparkles, X, Minus, Wifi, Cat, Type, FileText, Mic, Pencil, Check } from 'lucide-react';
+import { Mail, Terminal, Sparkles, X, Minus, Wifi, Type, Mic, Pencil, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import WhispurrApp from './WhispurrApp';
 import KiviCatIcon from './KiviCatIcon';
+import { readSetting } from '../storage';
+import { addNote } from '../notes';
+import { press } from '../press';
 
 type AppType = 'email' | 'vscode' | 'ai' | 'whispurr' | null;
 
@@ -27,7 +30,8 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
   useEffect(() => {
     let lastTap = 0;
     const handleKeyDown = (e: KeyboardEvent) => {
-      const savedShortcut = localStorage.getItem('whispurr_quicklaunch') || 'Ctrl';
+      if (e.repeat) return; // the key is being held, not tapped
+      const savedShortcut = readSetting('whispurr_quicklaunch', 'Ctrl');
       let key = e.key;
       if (key === ' ') key = 'Space';
       else if (key === 'Control') key = 'Ctrl';
@@ -43,6 +47,8 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
         } else {
           lastTap = now;
         }
+      } else {
+        lastTap = 0; // Ctrl+C then Ctrl+V is not a double tap
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -77,7 +83,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
 
   // Alt+Scroll or Alt+Arrow to change mode/lang
   useEffect(() => {
-    if (!isAltPressed) return;
+    if (!isAltPressed || readSetting('whispurr_seamless_switch', 'true') === 'false') return;
     
     const updateHudPosition = (overrideX?: number, overrideY?: number) => {
       const currentX = overrideX !== undefined ? overrideX : globalMouseX;
@@ -87,7 +93,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
       let rawY = currentY;
       
       const radius = 100;
-      const padding = 70; // buffer for text widths
+      const padding = 140; // buffer for text widths
       
       if (rawX - radius - padding < 0) rawX = radius + padding;
       if (rawX + radius + padding > window.innerWidth) rawX = window.innerWidth - radius - padding;
@@ -179,26 +185,23 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
     }
   }, [mode, isAltPressed]);
 
-  // Append whispurr's translated text to the currently open app or popup
+  // Append whispurr's translated text to the currently open app or popup, once
+  const [typedText, setTypedText] = useState('');
   useEffect(() => {
-    if (activeText) {
-      if (activePopup === 'scratchpad') {
-        setScratchPadText(prev => prev + (prev ? '\n' : '') + activeText);
-      } else if (openApp) {
-        if (openApp === 'email') setEmailText(prev => prev + (prev ? '\n' : '') + activeText);
-        if (openApp === 'vscode') setVscodeText(prev => prev + (prev ? '\n' : '') + activeText);
-        if (openApp === 'ai') setAiText(prev => prev + (prev ? ' ' : '') + activeText);
-      }
+    if (!activeText) {
+      setTypedText('');
+    } else if (activeText !== typedText) {
+      if (activePopup === 'scratchpad') setScratchPadText(prev => prev + (prev ? '\n' : '') + activeText);
+      else if (openApp === 'email') setEmailText(prev => prev + (prev ? '\n' : '') + activeText);
+      else if (openApp === 'vscode') setVscodeText(prev => prev + (prev ? ' ' : '') + activeText);
+      else if (openApp === 'ai') setAiText(prev => prev + (prev ? ' ' : '') + activeText);
+      else return; // nowhere to type yet: wait for an app
+      setTypedText(activeText);
     }
-  }, [activeText, openApp, activePopup]);
+  }, [activeText, typedText, openApp, activePopup]);
 
-  const CurrentAppIcon = () => {
-    if (openApp === 'email') return <Mail className="w-4 h-4 text-blue-300" />;
-    if (openApp === 'vscode') return <Terminal className="w-4 h-4 text-blue-500" />;
-    if (openApp === 'ai') return <Sparkles className="w-4 h-4 text-purple-300" />;
-    if (openApp === 'whispurr') return <KiviCatIcon className="w-4 h-4 text-orange-400" />;
-    return <div className="w-4 h-4 border border-white/20 rounded-sm border-dashed" />;
-  };
+  // The cat stays up while it listens, thinks, or holds text that has not been typed anywhere yet
+  const isCatBusy = isAltPressed || isLoading || (!!activeText && activeText !== typedText);
 
   return (
     <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop')] bg-cover bg-center">
@@ -210,7 +213,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
            <div className="w-48">
               <div 
                  className="w-10 h-10 hover:bg-white/10 rounded-lg flex items-center justify-center cursor-pointer transition-colors"
-                 onClick={() => setIsStartMenuOpen(!isStartMenuOpen)}
+                 {...press(() => setIsStartMenuOpen(!isStartMenuOpen), 'Start')}
               >
                  <div className="grid grid-cols-2 gap-0.5">
                     <div className="w-2.5 h-2.5 bg-blue-500 rounded-sm" />
@@ -229,11 +232,11 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                        className="absolute bottom-14 left-4 w-64 glass-dark rounded-xl border border-white/10 p-4 shadow-2xl flex flex-col gap-2"
                     >
                        <div className="text-white/50 text-xs font-bold uppercase tracking-wider mb-2">Pinned Apps</div>
-                       <div className="flex items-center gap-3 text-white hover:bg-white/10 p-2 rounded cursor-pointer" onClick={() => {setOpenApp('whispurr'); setIsStartMenuOpen(false);}}>
+                       <div className="flex items-center gap-3 text-white hover:bg-white/10 p-2 rounded cursor-pointer" {...press(() => {setOpenApp('whispurr'); setIsStartMenuOpen(false);})}>
                           <KiviCatIcon className="w-5 h-5 text-orange-400" />
                           <span className="font-medium text-sm">WhisPURR Settings</span>
                        </div>
-                       <div className="flex items-center gap-3 text-white hover:bg-white/10 p-2 rounded cursor-pointer" onClick={() => {setOpenApp('ai'); setIsStartMenuOpen(false);}}>
+                       <div className="flex items-center gap-3 text-white hover:bg-white/10 p-2 rounded cursor-pointer" {...press(() => {setOpenApp('ai'); setIsStartMenuOpen(false);})}>
                           <Sparkles className="w-5 h-5 text-purple-400" />
                           <span className="font-medium text-sm">Antigravity AI</span>
                        </div>
@@ -244,25 +247,25 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
 
            <div className="flex items-center gap-2">
               <div 
-                 onClick={() => openApp !== 'email' && setOpenApp('email')}
+                 {...press(() => setOpenApp('email'), 'Outlook')}
                  className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer transition-colors ${openApp === 'email' ? 'bg-white/10 border-b-2 border-blue-400' : 'hover:bg-white/10'}`}
               >
                  <Mail className="w-5 h-5 text-blue-300" />
               </div>
               <div 
-                 onClick={() => openApp !== 'vscode' && setOpenApp('vscode')}
+                 {...press(() => setOpenApp('vscode'), 'VS Code')}
                  className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer transition-colors ${openApp === 'vscode' ? 'bg-white/10 border-b-2 border-blue-600' : 'hover:bg-white/10'}`}
               >
                  <Terminal className="w-5 h-5 text-blue-500" />
               </div>
               <div 
-                 onClick={() => openApp !== 'ai' && setOpenApp('ai')}
+                 {...press(() => setOpenApp('ai'), 'Antigravity')}
                  className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer transition-colors ${openApp === 'ai' ? 'bg-white/10 border-b-2 border-purple-400' : 'hover:bg-white/10'}`}
               >
                  <Sparkles className="w-5 h-5 text-purple-300" />
               </div>
               <div 
-                 onClick={() => (openApp as string) !== 'whispurr' && setOpenApp('whispurr')}
+                 {...press(() => setOpenApp('whispurr'), 'WhisPURR')}
                  className={`w-8 h-8 rounded flex items-center justify-center cursor-pointer transition-colors ${(openApp as string) === 'whispurr' ? 'bg-white/10 border-b-2 border-orange-400' : 'hover:bg-white/10'}`}
               >
                  <KiviCatIcon className="w-5 h-5 text-orange-400" />
@@ -375,7 +378,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
           <motion.div 
             initial={{ y: 50, opacity: 0 }}
             animate={{ 
-              y: (isAltPressed || isLoading || !!activeText) ? 0 : 50, 
+              y: isCatBusy ? 0 : 50, 
               opacity: 1 
             }}
             transition={{ type: 'spring', stiffness: 350, damping: 25 }}
@@ -383,11 +386,11 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
             onMouseLeave={() => { setIsHovered(false); setActivePopup(null); }}
           >
             <div 
-              className={`relative w-32 h-32 flex items-center justify-center rounded-full pointer-events-auto`}
+              className={`relative w-32 h-32 flex items-center justify-center rounded-full ${isHovered ? 'pointer-events-auto' : 'pointer-events-none'}`} // at rest it overlaps the taskbar icons
             >
             {/* Subtle Hover Glow Backdrop */}
             <AnimatePresence>
-              {isHovered && !(isAltPressed || isLoading || !!activeText) && (
+              {isHovered && !isCatBusy && (
                 <motion.div 
                   initial={{ opacity: 0, scale: 0.5 }}
                   animate={{ opacity: 1, scale: 1 }}
@@ -399,21 +402,22 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
 
             {/* Central Cat */}
             <div 
+              {...press(() => { if (isCatBusy) toggleListening?.(); else setIsHovered(prev => !prev); }, isCatBusy ? 'Stop or start dictation' : 'WhisPURR menu')}
               onClick={(e) => { 
-                if (!(isAltPressed || isLoading || !!activeText)) {
+                if (!isCatBusy) {
                   setIsHovered(prev => !prev);
                   if (activePopup) setActivePopup(null);
                   return;
                 }
                 if (e.detail === 1 && toggleListening) toggleListening(); 
               }}
-              className={`flex items-center justify-center cursor-pointer transition-all duration-500 shadow-2xl relative z-10 overflow-hidden ${
-                (isAltPressed || isLoading || !!activeText)
+              className={`pointer-events-auto flex items-center justify-center cursor-pointer transition-all duration-500 shadow-2xl relative z-10 overflow-hidden ${
+                isCatBusy
                   ? `w-12 h-12 rounded-full border-2 ${isAltPressed || isLoading ? 'border-[#8d6e63] shadow-[0_0_30px_rgba(141,110,99,0.5)] scale-110' : 'border-white/10 shadow-[0_0_15px_rgba(0,0,0,0.5)]'}`
                   : 'px-3 py-0.5 rounded-md bg-black/60 border border-white/10 text-white/50 text-xs font-mono hover:text-white hover:bg-black/80'
               }`}
             >
-              {(isAltPressed || isLoading || !!activeText) ? (
+              {isCatBusy ? (
                 <KiviCatIcon className={`w-full h-full object-cover transition-all duration-500 ${
                   isLoading ? 'animate-pulse opacity-100' : 'opacity-100'
                 }`} />
@@ -423,7 +427,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
             </div>
 
             <AnimatePresence>
-              {isHovered && !(isAltPressed || isLoading || !!activeText) && (
+              {isHovered && !isCatBusy && (
                 <>
                   {/* ScratchPad Satellite (Top Left) */}
                   <motion.div 
@@ -431,7 +435,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                     animate={{ opacity: 1, x: -60, y: -30, scale: 1 }}
                     exit={{ opacity: 0, x: 0, y: 0, scale: 0.5 }}
                     transition={{ type: "spring", stiffness: 400, damping: 25, delay: 0 }}
-                    onClick={() => setActivePopup(activePopup === 'scratchpad' ? null : 'scratchpad')}
+                    {...press(() => setActivePopup(activePopup === 'scratchpad' ? null : 'scratchpad'), 'Quick note')}
                     className={`absolute w-9 h-9 rounded-full border shadow-xl flex items-center justify-center cursor-pointer transition-colors z-20 ${
                       activePopup === 'scratchpad' ? 'bg-white/20 border-white/30 text-white' : 'bg-[#1e1e1e] border-white/10 text-white/60 hover:bg-white/15 hover:text-white'
                     }`}
@@ -449,6 +453,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                         >
                           <textarea 
                             className="w-full h-24 bg-transparent resize-none outline-none text-white text-sm placeholder-white/30"
+                            aria-label="Quick note"
                             placeholder="Jot down a quick thought..."
                             value={scratchPadText}
                             onChange={(e) => setScratchPadText(e.target.value)}
@@ -458,7 +463,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                             className="flex items-center justify-center gap-2 bg-orange-500/20 hover:bg-orange-500/30 text-orange-400 py-1.5 rounded-lg cursor-pointer transition-colors text-xs font-medium"
                             onClick={() => {
                                if (scratchPadText.trim()) {
-                                 window.dispatchEvent(new CustomEvent('add-sticky-note', { detail: scratchPadText }));
+                                 addNote(scratchPadText);
                                  setScratchPadText("");
                                  setActivePopup(null);
                                }
@@ -477,7 +482,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                     animate={{ opacity: 1, x: 0, y: -65, scale: 1 }}
                     exit={{ opacity: 0, x: 0, y: 0, scale: 0.5 }}
                     transition={{ type: "spring", stiffness: 400, damping: 25, delay: 0.05 }}
-                    onClick={() => setActivePopup(activePopup === 'styles' ? null : 'styles')}
+                    {...press(() => setActivePopup(activePopup === 'styles' ? null : 'styles'), 'Mode and script')}
                     className={`absolute w-9 h-9 rounded-full border shadow-xl flex items-center justify-center cursor-pointer transition-colors z-20 ${
                       activePopup === 'styles' ? 'bg-white/20 border-white/30 text-white' : 'bg-[#1e1e1e] border-white/10 text-white/60 hover:bg-white/15 hover:text-white'
                     }`}
@@ -516,7 +521,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                     animate={{ opacity: 1, x: 60, y: -30, scale: 1 }}
                     exit={{ opacity: 0, x: 0, y: 0, scale: 0.5 }}
                     transition={{ type: "spring", stiffness: 400, damping: 25, delay: 0.1 }}
-                    onClick={() => { if(toggleListening) toggleListening(); }}
+                    {...press(() => { if(toggleListening) toggleListening(); }, 'Dictate')}
                     className="absolute w-9 h-9 rounded-full bg-[#1e1e1e] border border-white/10 shadow-xl flex items-center justify-center cursor-pointer hover:bg-white/15 text-white/60 hover:text-white transition-colors z-20"
                   >
                     <Mic className="w-4 h-4" />
@@ -550,11 +555,11 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
               <div className={`flex items-center gap-4 pointer-events-auto ${openApp === 'whispurr' ? 'text-[#5D4037]' : 'text-white/50'}`}>
                 <Minus 
                   className={`cursor-pointer transition-colors ${openApp === 'whispurr' ? 'w-5 h-5 hover:text-[#3E2723]' : 'w-4 h-4 hover:text-white'}`} 
-                  onClick={() => setOpenApp(null)} 
+                  {...press(() => setOpenApp(null), 'Minimize')}
                 />
                 <X 
                   className={`cursor-pointer transition-colors ${openApp === 'whispurr' ? 'w-5 h-5 hover:text-red-700' : 'w-5 h-5 hover:text-red-500'}`} 
-                  onClick={() => setOpenApp(null)}
+                  {...press(() => setOpenApp(null), 'Close')}
                 />
               </div>
             </div>
@@ -576,6 +581,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                       <p className="mb-4">Just wanted to provide a quick update on the latest deployment. Everything is looking stable.</p>
                       <textarea 
                         className="flex-1 w-full bg-transparent resize-none outline-none text-orange-700 font-medium placeholder-gray-400"
+                        aria-label="Message"
                         placeholder="Type your message here..."
                         value={emailText}
                         onChange={e => setEmailText(e.target.value)}
@@ -606,6 +612,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                        <input 
                          type="text" 
                          className="flex-1 bg-transparent outline-none text-[#4ec9b0] placeholder-[#6a9955]/50"
+                         aria-label="Code"
                          placeholder="type your code..."
                          value={vscodeText}
                          onChange={e => setVscodeText(e.target.value)}
@@ -633,6 +640,7 @@ const MockOS = memo(({ activeText, mode, setMode, degree, setDegree, isAltPresse
                     <input 
                       type="text" 
                       className="flex-1 bg-transparent outline-none text-white placeholder-white/30 text-lg"
+                      aria-label="Prompt"
                       placeholder="Ask Antigravity anything..."
                       value={aiText}
                       onChange={e => setAiText(e.target.value)}
