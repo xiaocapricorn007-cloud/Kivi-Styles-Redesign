@@ -9,16 +9,12 @@ import {
   Palette,
   ChevronDown
 } from 'lucide-react';
-import { StyleItem, WeeklyStats } from './StylesData';
+
+import { press } from '../../press';
 
 interface MainStylesViewProps {
-  styles: StyleItem[];
   activeStyleName: string;
   onSelectActiveStyle: (name: string) => void;
-  onOpenStyleDetail: (style: StyleItem) => void;
-  onOpenCreateModal: () => void;
-  onRevisitIntro?: () => void;
-  weeklyStats?: WeeklyStats;
   isAdaptiveMode?: boolean;
   onToggleAdaptive?: () => void;
 }
@@ -95,7 +91,7 @@ export default function MainStylesView({
                   <div className="flex items-center gap-3">
                     <div className="relative">
                       <div 
-                        onClick={() => setIsAppsDropdownOpen(!isAppsDropdownOpen)}
+                        {...press(() => setIsAppsDropdownOpen(!isAppsDropdownOpen))}
                         className="flex items-center gap-2 px-4 py-2 bg-[#190f0b]/50 border border-[#5d4037]/30 rounded-xl cursor-pointer hover:bg-[#2b1f1a] transition-colors"
                       >
                         <span className="text-[#d7ccc8]/70 text-sm font-bold uppercase tracking-widest">Active In...</span>
@@ -250,7 +246,7 @@ function ContextOptionsRenderer({ activeStyleName }: { activeStyleName: string }
         {currentOption.modes.map((opt, i) => (
           <div 
             key={i}
-            onClick={() => setSelectedIndex(i)}
+            {...press(() => setSelectedIndex(i))}
             className={`relative flex-1 rounded-2xl border-2 p-3 cursor-pointer transition-all flex flex-col justify-end min-h-0 ${
               selectedIndex === i
                 ? 'border-[#8d6e63] bg-[#8d6e63]/20 text-[#f4ece1] shadow-lg' 
@@ -275,6 +271,7 @@ function ContextOptionsRenderer({ activeStyleName }: { activeStyleName: string }
       <div className="mt-3 shrink-0 flex flex-col gap-2">
         <span className="text-[#d7ccc8]/50 text-[10px] font-bold uppercase tracking-widest">Custom Rules</span>
         <textarea
+          aria-label="Custom Rules"
           value={customRules[rulesKey] || ''}
           onChange={(e) => setCustomRules(prev => ({ ...prev, [rulesKey]: e.target.value }))}
           placeholder="Add custom rules... (e.g., Use bullet points, keep it under 2 sentences)"

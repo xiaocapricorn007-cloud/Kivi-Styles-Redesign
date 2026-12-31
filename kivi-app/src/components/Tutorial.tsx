@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import KiviCatIcon from './KiviCatIcon';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Mic, Terminal, Briefcase, MessageCircle, Mail, Settings, ChevronRight, ChevronLeft, Check } from 'lucide-react';
+import { Mic, Terminal, Briefcase, MessageCircle, Mail, ChevronRight, ChevronLeft, Check } from 'lucide-react';
+import { press } from '../press';
 
 interface TutorialProps {
   onComplete: () => void;
@@ -68,6 +68,7 @@ export default function Tutorial({ onComplete }: TutorialProps) {
         {slide > 0 && (
           <button 
             onClick={prevSlide}
+            aria-label="Previous slide"
             className="pointer-events-auto p-4 text-[#3e2723]/40 hover:text-[#8d6e63] transition-colors"
           >
             <ChevronLeft size={48} strokeWidth={1} />
@@ -78,6 +79,7 @@ export default function Tutorial({ onComplete }: TutorialProps) {
         {slide < totalSlides - 1 && (
           <button 
             onClick={nextSlide}
+            aria-label="Next slide"
             className="pointer-events-auto p-4 text-[#3e2723]/40 hover:text-[#8d6e63] transition-colors"
           >
             <ChevronRight size={48} strokeWidth={1} />
@@ -122,7 +124,7 @@ function renderSlideContent(index: number, onComplete: () => void) {
             </p>
           </div>
           <div className="mt-16 self-center w-32 h-32 rounded-full flex items-center justify-center shadow-[0_0_80px_rgba(141,110,99,0.3)] overflow-hidden border-4 border-[#3e2723]">
-            <img src="/kivi_icon.png" className="w-full h-full object-cover" />
+            <img src="/kivi_icon.png" alt="" className="w-full h-full object-cover" />
           </div>
         </div>
       );
@@ -255,7 +257,7 @@ function SurveySlide({ title, icon, subtext, options }: { title: string, icon: R
         {options.map((opt, i) => (
           <div 
             key={i} 
-            onClick={() => setSelected(i)}
+            {...press(() => setSelected(i))}
             className={`relative w-72 h-64 rounded-3xl border-2 p-8 cursor-pointer transition-all flex flex-col justify-end ${
               selected === i 
                 ? 'border-[#8d6e63] bg-[#8d6e63]/10 text-[#3e2723] scale-105 shadow-xl z-10' 

@@ -1,11 +1,5 @@
 ﻿import { useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
-import { 
-  DEFAULT_STYLES, 
-  DEFAULT_WEEKLY_STATS, 
-  StyleItem, 
-  WeeklyStats 
-} from './StylesData';
 import MeetStylesIntro from './MeetStylesIntro';
 import MainStylesView from './MainStylesView';
 
@@ -15,15 +9,13 @@ interface StylesManagerProps {
   // Adaptive mode local sync
   isAdaptiveMode?: boolean;
   onToggleAdaptive?: () => void;
-  // Moods toggle
-    }
+}
 
 export default function StylesManager({ 
   currentMode, 
   setMode,
   isAdaptiveMode: propIsAdaptiveMode,
-  onToggleAdaptive: propOnToggleAdaptive,
-    setMoodsEnabled
+  onToggleAdaptive: propOnToggleAdaptive
 }: StylesManagerProps) {
   // Current sub-view: defaults to 'main' so the user sees the Styles page & Adaptive Mode immediately
   const [viewMode, setViewMode] = useState<'intro' | 'main'>('main');

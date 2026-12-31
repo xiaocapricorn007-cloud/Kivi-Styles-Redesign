@@ -91,6 +91,10 @@ body, div, span, h1, h2, h3, h4, p, a, button, svg, input, textarea {
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition-duration: 0.01ms !important; }
+}
+
 /* Custom Scrollbars */
 ::-webkit-scrollbar {
   width: 12px;

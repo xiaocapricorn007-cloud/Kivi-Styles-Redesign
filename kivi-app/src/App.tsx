@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useKiviInput } from './useKiviInput';
+import { MotionConfig } from 'framer-motion';
 import MockOS from './components/MockOS';
 
 export default function App() {
@@ -19,17 +20,19 @@ export default function App() {
   }, []);
 
   return (
-    <div className="relative w-screen h-screen bg-neutral-900 overflow-hidden flex flex-col font-sans">
-      <MockOS 
-        activeText={(!isAltPressed && !isLoading && translatedText) ? translatedText : ''} 
-        mode={mode} 
-        setMode={setMode}
-        degree={degree}
-        setDegree={setDegree}
-        isAltPressed={isAltPressed} 
-        isLoading={isLoading}
-        toggleListening={toggleListening}
-      />
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div className="relative w-screen h-screen bg-neutral-900 overflow-hidden flex flex-col font-sans">
+        <MockOS 
+          activeText={(!isAltPressed && !isLoading && translatedText) ? translatedText : ''} 
+          mode={mode} 
+          setMode={setMode}
+          degree={degree}
+          setDegree={setDegree}
+          isAltPressed={isAltPressed} 
+          isLoading={isLoading}
+          toggleListening={toggleListening}
+        />
+      </div>
+    </MotionConfig>
   );
 }

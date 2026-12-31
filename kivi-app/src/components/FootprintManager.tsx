@@ -1,5 +1,5 @@
 ﻿import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { PawPrint } from 'lucide-react';
 
 /**
@@ -73,8 +73,11 @@ const FootprintManager = React.memo(({
     initialized: false,
   });
 
+  const reduceMotion = useReducedMotion();
+
   // Timer to periodically spawn cat paw icons across the screen
   useEffect(() => {
+    if (reduceMotion) return;
     // Initialize starting position near an edge or center
     const initWalker = () => {
       const w = containerRef.current?.clientWidth || window.innerWidth || 1000;
@@ -165,7 +168,7 @@ const FootprintManager = React.memo(({
     }, spawnInterval);
 
     return () => clearInterval(intervalId);
-  }, [spawnInterval, fadeDuration]);
+  }, [spawnInterval, fadeDuration, reduceMotion]);
 
   return (
     <Stack contained={contained} className={className}>

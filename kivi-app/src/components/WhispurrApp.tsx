@@ -5,7 +5,10 @@ import Tutorial from './Tutorial';
 import StylesManager from './styles/StylesManager';
 import FootprintManager from './FootprintManager';
 import KiviCatIcon from './KiviCatIcon';
-import { transformText } from '../transformEngine';
+import { readSetting, saveSetting, useSavedList } from '../storage';
+import { StickyNote, DEFAULT_NOTES, NOTES_KEY, isNote } from '../notes';
+import { lastSentenceStart } from '../lastSentence';
+import { press } from '../press';
 
 const CAT_FACTS = [
   "Cats lack a rigid collarbone, meaning that if their head can squeeze through a gap, their whole body is probably going along for the ride!",
@@ -84,6 +87,12 @@ const playCatChime = () => {
   } catch {
     // Silently ignore
   }
+};
+
+const SPEECH_ERRORS: Record<string, string> = {
+  'not-allowed': "WhisPURR can't hear you: the browser is blocking the microphone for this page. Allow it in the address bar and try again.",
+  'audio-capture': "WhisPURR can't hear you: no microphone was found.",
+  'network': "WhisPURR can't reach the browser's speech service. Check your connection and try again.",
 };
 
 const TOUR_STEPS = [
@@ -208,16 +217,16 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isTourActive, tourStep]);
 
-  const [currentCatFact, setCurrentCatFact] = useState('');
+  const [currentCatFact, setCurrentCatFact] = useState(() => CAT_FACTS[Math.floor(Math.random() * CAT_FACTS.length)]);
   const [showCatFactPopup, setShowCatFactPopup] = useState(false);
   const [showTutorial, setShowTutorial] = useState(() => !hasShownTutorialThisSession);
-  const [talkShortcut, setTalkShortcut] = useState(() => localStorage.getItem('whispurr_talk') || 'Alt');
+  const [talkShortcut, setTalkShortcut] = useState(() => readSetting('whispurr_talk', 'Alt'));
   const [isRecordingShortcut, setIsRecordingShortcut] = useState(false);
-  const [quicklaunchShortcut, setQuicklaunchShortcut] = useState(() => localStorage.getItem('whispurr_quicklaunch') || 'Ctrl');
+  const [quicklaunchShortcut, setQuicklaunchShortcut] = useState(() => readSetting('whispurr_quicklaunch', 'Ctrl'));
   const [isRecordingQuicklaunch, setIsRecordingQuicklaunch] = useState(false);
-  const [quickEditShortcut, setQuickEditShortcut] = useState(() => localStorage.getItem('whispurr_quickedit') || 'Alt + Ctrl');
+  const [quickEditShortcut, setQuickEditShortcut] = useState(() => readSetting('whispurr_quickedit', 'Alt + Ctrl'));
   const [isRecordingQuickEdit, setIsRecordingQuickEdit] = useState(false);
-  const [isSeamlessSwitchEnabled, setIsSeamlessSwitchEnabled] = useState(() => localStorage.getItem('whispurr_seamless_switch') !== 'false');
+  const [isSeamlessSwitchEnabled, setIsSeamlessSwitchEnabled] = useState(() => readSetting('whispurr_seamless_switch', 'true') !== 'false');
 
   useEffect(() => {
     if (isRecordingShortcut) {
@@ -230,7 +239,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
         else if (key === 'Meta') key = 'Cmd';
         if (key.length === 1) key = key.toUpperCase();
         setTalkShortcut(key);
-        localStorage.setItem('whispurr_talk', key);
+        saveSetting('whispurr_talk', key);
         setIsRecordingShortcut(false);
       };
       window.addEventListener('keydown', handleKeyDown);
@@ -249,7 +258,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
         else if (key === 'Meta') key = 'Cmd';
         if (key.length === 1) key = key.toUpperCase();
         setQuicklaunchShortcut(key);
-        localStorage.setItem('whispurr_quicklaunch', key);
+        saveSetting('whispurr_quicklaunch', key);
         setIsRecordingQuicklaunch(false);
       };
       window.addEventListener('keydown', handleKeyDown);
@@ -276,7 +285,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
         
         const finalKey = combo.join(' + ');
         setQuickEditShortcut(finalKey);
-        localStorage.setItem('whispurr_quickedit', finalKey);
+        saveSetting('whispurr_quickedit', finalKey);
         setIsRecordingQuickEdit(false);
       };
       window.addEventListener('keydown', handleKeyDown);
@@ -289,34 +298,17 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
 
 
 
-  const [currentTheme, setCurrentTheme] = useState('coffee');
+  const [currentTheme, setCurrentTheme] = useState(() => readSetting('whispurr_theme', 'coffee') === 'midnight' ? 'midnight' : 'coffee');
+  useEffect(() => saveSetting('whispurr_theme', currentTheme), [currentTheme]);
   const [moodsEnabled, setMoodsEnabled] = useState(false);
   
   // StickyNotes State
-  const [stickyNotes, setStickyNotes] = useState([
-    { id: 1, text: "Buy catnip\nSchedule vet appointment\nClean the litter box", color: "bg-[#e8d5b5]", rotation: -3, x: 20, y: 10 },
-    { id: 2, text: "Project ideas:\n- AI voice assistant\n- MockOS prototype\n- Add more cats", color: "bg-[#d5e8b5]", rotation: 4, x: -10, y: 40 },
-    { id: 3, text: "Remember to drink water!", color: "bg-[#b5d5e8]", rotation: -2, x: 30, y: -20 },
-    { id: 4, text: "Call Mom at 6 PM", color: "bg-[#e8b5c5]", rotation: 5, x: -20, y: 10 },
-  ]);
+  const [stickyNotes, setStickyNotes] = useSavedList<StickyNote>(NOTES_KEY, isNote, DEFAULT_NOTES);
   const [activeNoteId, setActiveNoteId] = useState<number | null>(null);
 
   useEffect(() => {
     const handleAddNote = (e: any) => {
-      const newText = e.detail;
-      if (newText) {
-        setStickyNotes(prev => [
-          ...prev, 
-          { 
-            id: Date.now(), 
-            text: newText, 
-            color: "bg-[#e8d5b5]", 
-            rotation: (Math.random() - 0.5) * 10, 
-            x: (Math.random() - 0.5) * 40, 
-            y: (Math.random() - 0.5) * 40 
-          }
-        ]);
-      }
+      setStickyNotes(prev => [...prev, e.detail]);
     };
     window.addEventListener('add-sticky-note', handleAddNote);
     return () => window.removeEventListener('add-sticky-note', handleAddNote);
@@ -366,21 +358,16 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
 
   const openQuickEdit = () => {
     if (!homeChatText.trim()) return;
-    const sentences = homeChatText.match(/[^.!?]+[.!?]*\s*/g) || [homeChatText];
-    const lastSentence = sentences[sentences.length - 1];
-    setQuickEditText(lastSentence.trim());
+    setQuickEditText(homeChatText.slice(lastSentenceStart(homeChatText)).trim());
     setShowQuickEditModal(true);
   };
 
   const saveQuickEdit = () => {
-    const sentences = homeChatText.match(/[^.!?]+[.!?]*\s*/g) || [homeChatText];
-    sentences[sentences.length - 1] = (sentences.length > 1 ? ' ' : '') + quickEditText;
-    setHomeChatText(sentences.join('').trim());
+    setHomeChatText(homeChatText.slice(0, lastSentenceStart(homeChatText)) + quickEditText);
     setShowQuickEditModal(false);
   };
   const [isHomeListening, setIsHomeListening] = useState(false);
   const [isHomeCopied, setIsHomeCopied] = useState(false);
-  const [isHomeTransforming, setIsHomeTransforming] = useState(false);
   const [isWhisperMode, setIsWhisperMode] = useState(false);
   const [showWhisperInfo, setShowWhisperInfo] = useState(false);
   const [showMoodsInfo, setShowMoodsInfo] = useState(false);
@@ -432,6 +419,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
         if (e.error !== 'no-speech') {
           setIsHomeListening(false);
         }
+        if (SPEECH_ERRORS[e.error]) alert(SPEECH_ERRORS[e.error]);
       };
 
       recognition.onend = () => {
@@ -468,22 +456,10 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
     setHomeChatText('');
     if (isHomeListening) {
       try {
+        homeRecognitionRef.current.onresult = null; // the last words can arrive after stop()
         homeRecognitionRef.current?.stop();
       } catch (e) {}
       setIsHomeListening(false);
-    }
-  };
-
-  const handleFormatWithAI = async () => {
-    if (!homeChatText.trim() || isHomeTransforming) return;
-    setIsHomeTransforming(true);
-    try {
-      const formatted = await transformText(homeChatText, (mode as any) || 'Professional', 2);
-      if (formatted) setHomeChatText(formatted);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setIsHomeTransforming(false);
     }
   };
 
@@ -499,7 +475,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
   }, []);
 
   // Dictionary State
-  const [dictItems, setDictItems] = useState([
+  const [dictItems, setDictItems] = useSavedList('whispurr_dictionary', x => typeof x.id === 'number' && typeof x.spoken === 'string' && typeof x.correct === 'string', [
     { id: 1, spoken: 'Kivi', correct: 'WhisPURR' },
     { id: 2, spoken: 'Ree-act', correct: 'React' },
     { id: 3, spoken: 'Type scrip', correct: 'TypeScript' },
@@ -520,7 +496,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
       const transcript = event.results[0][0].transcript;
       if (activeTab === 'Dictionary') {
         setSpokenInput(transcript);
-      } else if (activeTab === 'Shortcuts') {
+      } else if (activeTab === 'ShortHand') {
         setTriggerInput(transcript);
       }
     };
@@ -539,7 +515,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
   };
 
   // Shortcuts State
-  const [shortcutItems, setShortcutItems] = useState([
+  const [shortcutItems, setShortcutItems] = useSavedList('whispurr_shorthand', x => typeof x.id === 'number' && typeof x.trigger === 'string' && typeof x.expansion === 'string', [
     { id: 1, trigger: 'my address', expansion: '123 Developer Way, Tech District, CA 94105' },
     { id: 2, trigger: 'my signoff', expansion: 'Warm Regards,\nRaghav\nRoll No: 42' },
   ]);
@@ -561,28 +537,6 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
   };
   
   const timeSavedWeekHrs = 15; 
-  let whispurrIcon: React.ReactNode = (
-    <video src="/kitten.mp4" autoPlay loop muted playsInline className="w-full h-full scale-150 object-contain mix-blend-screen" />
-  );
-  let whispurrStage = 'Kitten';
-  let animationClass = '';
-  
-  if (timeSavedWeekHrs >= 2 && timeSavedWeekHrs < 5) {
-    whispurrIcon = '🥱';
-    whispurrStage = 'Waking Up';
-    animationClass = 'animate-[bounce_3s_infinite]';
-  } else if (timeSavedWeekHrs >= 5 && timeSavedWeekHrs < 12) {
-    whispurrIcon = '🐱';
-    whispurrStage = 'Active Kat';
-    animationClass = 'animate-bounce';
-  } else if (timeSavedWeekHrs >= 12) {
-    whispurrIcon = (
-      <video src="/new_zoomies.mp4" autoPlay loop muted playsInline className="w-full h-full scale-[2.0] object-contain mix-blend-multiply opacity-90" />
-    );
-    whispurrStage = 'Zoomies';
-    animationClass = '';
-  }
-
   // Animation variants
   const tabVariants = {
     initial: { opacity: 0, y: 10, scale: 0.99, filter: 'blur(4px)' },
@@ -688,18 +642,18 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
             </div>
             <span className="font-bold text-lg tracking-wide text-orange-50 whitespace-nowrap">WhisPURR</span>
           </motion.div>
-          <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className={`text-white/40 hover:text-white transition-colors shrink-0 ${isSidebarOpen ? 'absolute right-4 z-10' : ''}`}>
+          <button aria-label="Toggle sidebar" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className={`text-white/40 hover:text-white transition-colors shrink-0 ${isSidebarOpen ? 'absolute right-4 z-10' : ''}`}>
             {isSidebarOpen ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeft className="w-5 h-5" />}
           </button>
         </div>
         
         <div className="flex-1 py-6 flex flex-col gap-2 overflow-y-auto overflow-x-hidden custom-scrollbar">
-          <div onClick={() => {setActiveTab('Home'); }} className={getSidebarItemClass('Home', `flex items-center py-3 rounded-xl cursor-pointer transition-all ${isSidebarOpen ? 'gap-4 px-4 mx-4' : 'gap-0 justify-center mx-4'} ${activeTab === 'Home' ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`)}>
+          <div {...press(() => setActiveTab('Home'), 'Home')} className={getSidebarItemClass('Home', `flex items-center py-3 rounded-xl cursor-pointer transition-all ${isSidebarOpen ? 'gap-4 px-4 mx-4' : 'gap-0 justify-center mx-4'} ${activeTab === 'Home' ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`)}>
             <Home className="w-5 h-5 shrink-0" />
             <motion.div animate={{ opacity: isSidebarOpen ? 1 : 0, width: isSidebarOpen ? 'auto' : 0 }} className="text-base font-medium overflow-hidden">Home</motion.div>
           </div>
           
-          <div onClick={() => {setActiveTab('History'); }} className={getSidebarItemClass('History', `flex items-center py-3 rounded-xl cursor-pointer transition-all ${isSidebarOpen ? 'gap-4 px-4 mx-4' : 'gap-0 justify-center mx-4'} ${activeTab === 'History' ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`)}>
+          <div {...press(() => setActiveTab('History'), 'History')} className={getSidebarItemClass('History', `flex items-center py-3 rounded-xl cursor-pointer transition-all ${isSidebarOpen ? 'gap-4 px-4 mx-4' : 'gap-0 justify-center mx-4'} ${activeTab === 'History' ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`)}>
             <Clock className="w-5 h-5 shrink-0" />
             <motion.div animate={{ opacity: isSidebarOpen ? 1 : 0, width: isSidebarOpen ? 'auto' : 0 }} className="text-base font-medium overflow-hidden">History</motion.div>
           </div>
@@ -714,9 +668,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
             { name: 'Modes', icon: Palette },
             { name: 'ScratchPad', icon: FileText },
           ].map((tab) => (
-            <div key={tab.name} onClick={() => {
-              setActiveTab(tab.name);
-            }} className={getSidebarItemClass(tab.name, `flex items-center py-3 rounded-xl cursor-pointer transition-all shrink-0 ${isSidebarOpen ? 'gap-4 px-4 mx-4' : 'gap-0 justify-center mx-4'} ${activeTab === tab.name ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`)}>
+            <div key={tab.name} {...press(() => setActiveTab(tab.name), tab.name)} className={getSidebarItemClass(tab.name, `flex items-center py-3 rounded-xl cursor-pointer transition-all shrink-0 ${isSidebarOpen ? 'gap-4 px-4 mx-4' : 'gap-0 justify-center mx-4'} ${activeTab === tab.name ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`)}>
               <tab.icon className="w-5 h-5 shrink-0" />
               <motion.div animate={{ opacity: isSidebarOpen ? 1 : 0, width: isSidebarOpen ? 'auto' : 0 }} className="text-base font-medium overflow-hidden">{tab.name}</motion.div>
             </div>
@@ -726,7 +678,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
         {/* Sticky Bottom Profile Section */}
         <div className="mb-6 w-full px-4 flex flex-col gap-2 shrink-0 border-t border-white/5 pt-4">
           <div 
-            onClick={() => setIsSettingsOpen(!isSettingsOpen)} 
+            {...press(() => setIsSettingsOpen(!isSettingsOpen), 'Ugine')}
             className={getSidebarItemClass('Profile', `flex items-center py-3 px-3 rounded-xl cursor-pointer transition-all ${isSettingsOpen ? 'bg-white/10 shadow-inner' : 'hover:bg-white/5'} ${isSidebarOpen ? 'gap-3' : 'gap-0 justify-center'}`)}
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#8d6e63] to-[#d7ccc8] flex items-center justify-center shrink-0 border border-[#5d4037]/50 overflow-hidden shadow-inner">
@@ -739,12 +691,12 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
 
           {/* Cat Facts Button with Popup */}
           <div className="relative">
-            <div onClick={() => {
+            <div {...press(() => {
               if (!showCatFactPopup) {
                 setCurrentCatFact(CAT_FACTS[Math.floor(Math.random() * CAT_FACTS.length)]);
               }
               setShowCatFactPopup(!showCatFactPopup);
-            }} className={getSidebarItemClass('CatFacts', `flex items-center py-3 px-3 rounded-xl cursor-pointer transition-all ${showCatFactPopup ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'} ${isSidebarOpen ? 'gap-3' : 'gap-0 justify-center'}`)}>
+            }, 'Cat Facts')} className={getSidebarItemClass('CatFacts', `flex items-center py-3 px-3 rounded-xl cursor-pointer transition-all ${showCatFactPopup ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'} ${isSidebarOpen ? 'gap-3' : 'gap-0 justify-center'}`)}>
               <div className="w-8 h-8 flex items-center justify-center shrink-0">
                 <Info className="w-5 h-5" />
               </div>
@@ -799,7 +751,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                 { name: 'Plans & Billing', icon: CreditCard },
                 { name: 'Tutorial', icon: PlayCircle },
               ].map((tab) => (
-                <div key={tab.name} onClick={() => {setActiveTab(tab.name); }} className={`flex items-center gap-4 py-2.5 rounded-xl cursor-pointer transition-all px-4 mx-4 ${activeTab === tab.name ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`}>
+                <div key={tab.name} {...press(() => setActiveTab(tab.name), tab.name)} className={`flex items-center gap-4 py-2.5 rounded-xl cursor-pointer transition-all px-4 mx-4 ${activeTab === tab.name ? 'bg-orange-500/10 text-orange-400 border border-orange-500/20 shadow-sm' : 'text-white/50 hover:bg-white/5 hover:text-white'}`}>
                   <tab.icon className="w-4 h-4 shrink-0" />
                   <div className="text-sm font-medium">{tab.name}</div>
                 </div>
@@ -824,10 +776,10 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
               <div className="absolute -top-6 -left-6 w-14 h-14 bg-[#8d6e63] rounded-full flex items-center justify-center shadow-lg text-[#f4ece1] font-bold text-2xl border-4 border-[#f4ece1]">
                 {tourStep + 1}
               </div>
-              <h2 className="text-4xl font-serif font-bold text-white mb-4 tracking-tight">{TOUR_STEPS[tourStep].title}</h2>
-              <p className="text-white/80 text-xl mb-10 leading-relaxed font-sans">{TOUR_STEPS[tourStep].text}</p>
+              <h2 className="text-4xl font-serif font-bold text-[#3e2723] mb-4 tracking-tight">{TOUR_STEPS[tourStep].title}</h2>
+              <p className="text-[#3e2723] text-xl mb-10 leading-relaxed font-sans">{TOUR_STEPS[tourStep].text}</p>
               <div className="flex justify-between items-center">
-                <button onClick={() => setIsTourActive(false)} className="text-white/40 hover:text-white transition-colors uppercase tracking-widest text-sm font-bold border-b-2 border-transparent hover:border-[#8d6e63] pb-1">Skip Tour</button>
+                <button onClick={() => setIsTourActive(false)} className="text-[#3e2723]/70 hover:text-[#3e2723] transition-colors uppercase tracking-widest text-sm font-bold border-b-2 border-transparent hover:border-[#8d6e63] pb-1">Skip Tour</button>
                 <button onClick={handleNextTourStep} className="px-8 py-4 bg-[#3e2723] text-[#f4ece1] font-bold rounded-2xl hover:bg-[#5d4037] transition-all shadow-xl hover:shadow-2xl hover:scale-105 text-lg">
                   {tourStep < TOUR_STEPS.length - 1 ? 'Next' : 'Finish'}
                 </button>
@@ -1083,6 +1035,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                     <div className="relative flex flex-col min-h-0 h-48">
                       <textarea
                         value={homeChatText}
+                        aria-label="Your text"
                         onChange={(e) => setHomeChatText(e.target.value)}
                         placeholder={
                           isHomeListening
@@ -1253,7 +1206,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                         <div className="font-medium text-white/70">{item.spoken}</div>
                         <div className="flex justify-between items-center">
                           <span className="font-bold text-orange-300">{item.correct}</span>
-                          <button onClick={() => setDictItems(dictItems.filter(i => i.id !== item.id))} className="opacity-0 group-hover:opacity-100 text-white/30 hover:text-red-400 transition-all p-2">
+                          <button aria-label={`Delete ${item.spoken}`} onClick={() => setDictItems(dictItems.filter(i => i.id !== item.id))} className="opacity-0 group-hover:opacity-100 text-white/30 hover:text-red-400 transition-all p-2">
                             <X className="w-4 h-4" />
                           </button>
                         </div>
@@ -1279,7 +1232,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                     <label className="block text-xs font-bold text-white/40 mb-2 uppercase tracking-wider">When I say...</label>
                     <div className="relative">
                       <input type="text" placeholder="e.g. my address" value={triggerInput} onChange={(e) => setTriggerInput(e.target.value)} className={`${glassInput} w-full pr-12`} />
-                      <button onClick={startDictListening} className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg transition-colors ${isDictListening ? 'bg-orange-500/20 text-orange-400 animate-pulse' : 'text-white/30 hover:bg-white/10 hover:text-white'}`}>
+                      <button onClick={startDictListening} title="Speak" className={`absolute right-2 top-1/2 -translate-y-1/2 p-2 rounded-lg transition-colors ${isDictListening ? 'bg-orange-500/20 text-orange-400 animate-pulse' : 'text-white/30 hover:bg-white/10 hover:text-white'}`}>
                         <Mic className="w-5 h-5" />
                       </button>
                     </div>
@@ -1304,8 +1257,8 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                         <div className="col-span-2 flex justify-between items-start gap-4">
                           <div className="text-orange-200/80 whitespace-pre-wrap font-mono text-sm bg-black/30 p-4 rounded-lg flex-1 border border-white/5">{item.expansion}</div>
                           <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all shrink-0 mt-2">
-                            <button onClick={() => editShortcutItem(item)} className="text-white/30 hover:text-orange-400 p-2"><Pencil className="w-4 h-4" /></button>
-                            <button onClick={() => setShortcutItems(shortcutItems.filter(i => i.id !== item.id))} className="text-white/30 hover:text-red-400 p-2"><X className="w-4 h-4" /></button>
+                            <button aria-label={`Edit ${item.trigger}`} onClick={() => editShortcutItem(item)} className="text-white/30 hover:text-orange-400 p-2"><Pencil className="w-4 h-4" /></button>
+                            <button aria-label={`Delete ${item.trigger}`} onClick={() => setShortcutItems(shortcutItems.filter(i => i.id !== item.id))} className="text-white/30 hover:text-red-400 p-2"><X className="w-4 h-4" /></button>
                           </div>
                         </div>
                       </motion.div>
@@ -1329,11 +1282,11 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                   {stickyNotes.map((note, index) => (
                     <motion.div
                       key={note.id}
-                      onClick={() => setActiveNoteId(note.id)}
+                      {...press(() => setActiveNoteId(note.id))}
                       layoutId={`note-${note.id}`}
                       initial={{ rotate: note.rotation, x: note.x, y: note.y }}
                       whileHover={{ scale: 1.05, rotate: 0, zIndex: 40 }}
-                      className={`absolute w-56 h-56 p-5 rounded-sm shadow-lg cursor-pointer flex flex-col ${note.color} text-white`}
+                      className={`absolute w-56 h-56 p-5 rounded-sm shadow-lg cursor-pointer flex flex-col ${note.color} text-[#3e2723]`}
                       style={{ 
                         top: `${10 + (index % 2) * 35}%`, 
                         left: `${5 + index * 22}%`,
@@ -1361,12 +1314,13 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                         <motion.div
                           layoutId={`note-${activeNoteId}`}
                           onClick={(e) => e.stopPropagation()}
-                          className={`w-full max-w-lg h-96 p-8 rounded-md shadow-2xl flex flex-col relative ${stickyNotes.find(n => n.id === activeNoteId)?.color} text-white`}
+                          className={`w-full max-w-lg h-96 p-8 rounded-md shadow-2xl flex flex-col relative ${stickyNotes.find(n => n.id === activeNoteId)?.color} text-[#3e2723]`}
                           style={{ boxShadow: '8px 8px 30px rgba(0,0,0,0.5)' }}
                         >
                           <button 
                             onClick={() => setActiveNoteId(null)}
-                            className="absolute top-4 right-4 p-2 text-white/60 hover:text-white hover:bg-[#3e2723]/10 rounded-full transition-colors z-10"
+                            aria-label="Close note"
+                            className="absolute top-4 right-4 p-2 text-[#3e2723]/90 hover:text-[#3e2723] hover:bg-[#3e2723]/10 rounded-full transition-colors z-10"
                           >
                             <X className="w-5 h-5" />
                           </button>
@@ -1464,8 +1418,11 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                         onClick={() => {
                           const next = !isSeamlessSwitchEnabled;
                           setIsSeamlessSwitchEnabled(next);
-                          localStorage.setItem('whispurr_seamless_switch', String(next));
+                          saveSetting('whispurr_seamless_switch', String(next));
                         }}
+                        role="switch"
+                        aria-checked={isSeamlessSwitchEnabled}
+                        aria-label="Seamless Switch"
                         className={`relative w-[68px] h-[36px] rounded-full transition-colors shadow-inner ${
                           isSeamlessSwitchEnabled ? 'bg-orange-500' : 'bg-white/10'
                         }`}
@@ -1489,7 +1446,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                   </div>
                   <div className="grid grid-cols-2 gap-6 mt-4">
                     <div 
-                      onClick={() => setCurrentTheme('midnight')}
+                      {...press(() => setCurrentTheme('midnight'))}
                       className={`flex flex-col rounded-2xl border p-2 cursor-pointer transition-all ${currentTheme === 'midnight' ? 'border-orange-500 bg-orange-500/10' : 'border-white/10 bg-[#0f0f0f] hover:border-white/30'}`}
                     >
                       <div className="h-40 rounded-xl bg-black border border-white/10 mb-4 flex items-center justify-center overflow-hidden relative">
@@ -1504,7 +1461,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                     </div>
                     
                     <div 
-                      onClick={() => setCurrentTheme('coffee')}
+                      {...press(() => setCurrentTheme('coffee'))}
                       className={`flex flex-col rounded-2xl border p-2 cursor-pointer transition-all ${currentTheme === 'coffee' ? 'border-orange-500 bg-orange-500/10' : 'border-white/10 bg-[#0f0f0f] hover:border-white/30'}`}
                     >
                       <div className="h-40 rounded-xl bg-[#f4ece1] border border-white/10 mb-4 flex items-center justify-center overflow-hidden relative">
