@@ -135,9 +135,11 @@ export function transformLocally(
   if (!trimmed) return '';
 
   const lower = trimmed.toLowerCase();
+  // The curated outputs replace the whole text, so they are only for the demo sentences themselves.
+  const isDemo = (...phrases: string[]) => phrases.includes(lower.replace(/^hey,? /, '').replace(/[.?!]+$/, ''));
 
   // Handle common prototype test phrases with precise curated outputs
-  if (lower.includes("can you check this when you get time") || lower.includes("tell me if everything looks okay")) {
+  if (isDemo("can you check this when you get time", "can you check this when you get time and tell me if everything looks okay")) {
     if (styleName.toLowerCase() === 'casual') {
       return "Hey, can you check this when you get a chance and let me know if it looks good?";
     }
@@ -153,7 +155,7 @@ export function transformLocally(
     return "Could you please review this and let me know if everything looks good?";
   }
 
-  if (lower.includes("send this to the client") && lower.includes("tomorrow works")) {
+  if (isDemo("can you send this to the client and ask if tomorrow works")) {
     if (styleName.toLowerCase() === 'casual') {
       return "Hey, could you ping the client and check if tomorrow's good for them?";
     }
@@ -166,7 +168,7 @@ export function transformLocally(
     return "Hi, could you please send this to the client and ask whether tomorrow works?";
   }
 
-  if (lower.includes("couldn't finish this today") || lower.includes("send it tomorrow") || lower.includes("sorry i couldn't")) {
+  if (isDemo("sorry i couldn't finish this today", "sorry i couldn't finish this today i'll send it tomorrow")) {
     if (casualToFormal > 70) {
       if (conciseToDetailed < 40) return "Unable to finalize today. Will deliver tomorrow.";
       return "Apologies, I wasn't able to complete this today. I'll send it tomorrow.";
@@ -181,7 +183,7 @@ export function transformLocally(
     return "Apologies, I wasn't able to complete this today. I'll send it tomorrow.";
   }
 
-  if (lower.includes("send me the report when you get time") || lower.includes("send me the report")) {
+  if (isDemo("can you send me the report", "can you send me the report when you get time")) {
     if (styleName.toLowerCase() === 'concise') {
       return "Please send the report when you can.";
     }
@@ -200,9 +202,6 @@ export function transformLocally(
   // Generalized realistic transformation
   let result = trimmed;
 
-  // Capitalize first letter
-  result = result.charAt(0).toUpperCase() + result.slice(1);
-
   // Apply slider adjustments
   if (casualToFormal >= 70) {
     result = result
@@ -212,7 +211,7 @@ export function transformLocally(
       .replace(/\bwanna\b/gi, 'would like to')
       .replace(/\bsorry\b/gi, 'apologies')
       .replace(/\bthanks\b/gi, 'thank you');
-    if (!result.endsWith('.') && !result.endsWith('?')) result += '.';
+    if (!/[.?!]$/.test(result)) result += '.';
   } else if (casualToFormal <= 30) {
     result = result
       .replace(/\bapologies\b/gi, 'sorry')
@@ -230,5 +229,6 @@ export function transformLocally(
       .trim();
   }
 
-  return result;
+  // Capitalize first letter, after the word changes above
+  return result.charAt(0).toUpperCase() + result.slice(1);
 }

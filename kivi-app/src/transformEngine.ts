@@ -1,6 +1,14 @@
 import { Mode } from './useKiviInput';
 import { transformLocally } from './components/styles/StylesData';
 
+// The local rules work from two scales, casual to formal and short to detailed.
+// These are the values of the built-in Professional and Casual styles.
+const LOCAL_SCALES: Record<string, [formality: number, detail: number]> = {
+  Formal: [80, 60],
+  Casual: [20, 40],
+};
+const rewriteLocally = (rawText: string, mode: Mode) => transformLocally(rawText, mode, ...(LOCAL_SCALES[mode] ?? []));
+
 const API_KEY = (import.meta as any).env.VITE_GEMINI_API_KEY;
 
 export async function transformText(rawText: string, mode: Mode, degree: number): Promise<string> {
@@ -8,7 +16,7 @@ export async function transformText(rawText: string, mode: Mode, degree: number)
 
   // If no API key is provided, use the instant local transformer
   if (!API_KEY) {
-    return transformLocally(rawText, mode);
+    return rewriteLocally(rawText, mode);
   }
 
   const systemPrompt = `You are WhisPURR, an invisible translation layer. Your job is to translate the user's raw dictated speech into perfectly formatted digital output based on the provided Mode and Degree script.
@@ -43,12 +51,12 @@ Do not output any conversational filler like "Here is your text". Just output th
     
     if (data.error) {
       console.warn("Gemini API Error, falling back to local transformer:", data.error);
-      return transformLocally(rawText, mode);
+      return rewriteLocally(rawText, mode);
     }
     
-    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || transformLocally(rawText, mode);
+    return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || rewriteLocally(rawText, mode);
   } catch (error: any) {
     console.warn("Network Error, falling back to local transformer:", error);
-    return transformLocally(rawText, mode);
+    return rewriteLocally(rawText, mode);
   }
 }
