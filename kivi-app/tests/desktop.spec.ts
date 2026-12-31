@@ -25,6 +25,14 @@ test('every taskbar icon opens its app with the mouse', async ({ page }) => {
   await expect(isOpen(page)).toBeVisible();
 });
 
+test('the screen does not slide when buttons are clicked quickly', async ({ page }) => {
+  await openDesktop(page);
+  await openWhispurr(page);
+  await page.getByTitle('Start Listening').click();
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => [...document.querySelectorAll('*')].filter(e => e.scrollTop > 0).map(e => `${e.className} moved ${e.scrollTop}px`))).toEqual([]);
+});
+
 test('two slow taps do nothing', async ({ page }) => {
   await openDesktop(page);
   await page.keyboard.press('Control'); await page.waitForTimeout(600); await page.keyboard.press('Control');
@@ -165,6 +173,6 @@ test.describe('phone size, touch only', () => {
     await page.evaluate(() => (window as any).__mics.filter((m: any) => m.active)[0].hear('sent from my phone', true));
     await page.locator('img[alt="Kivi App Icon"].object-cover.w-full').tap();
     await expect(page.locator(FIELD.email)).toHaveValue('<sent from my phone>');
-    expect(await micsOn(page)).toBe(0);
+    await expect.poll(() => micsOn(page)).toBe(0);
   });
 });

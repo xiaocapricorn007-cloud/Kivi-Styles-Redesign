@@ -259,7 +259,7 @@ function ContextOptionsRenderer({ activeStyleName }: { activeStyleName: string }
               </div>
             )}
             <div className={`flex-1 rounded-xl mb-3 p-3 flex flex-col justify-center border min-h-0 overflow-hidden ${selectedIndex === i ? 'bg-[#f4ece1]/20 border-[#f4ece1]/30' : 'bg-[#f4ece1]/10 border-[#f4ece1]/10'}`}>
-              <p className={`text-xs md:text-[13px] font-sans leading-tight italic whitespace-pre-wrap line-clamp-3 ${selectedIndex === i ? 'text-white font-medium' : 'text-[#f4ece1]/90'}`}>
+              <p className={`text-xs md:text-[13px] font-sans leading-tight italic whitespace-pre-wrap line-clamp-3 ${selectedIndex === i ? 'text-[#f4ece1] font-medium' : 'text-[#f4ece1]/90'}`}>
                 "{opt.ex}"
               </p>
             </div>

@@ -1129,20 +1129,20 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                 {/* Stats Brown Box */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#2b1f1a]/90 border border-[#5d4037]/60 rounded-3xl p-6 shrink-0 shadow-xl">
                   <div className="flex flex-col items-center justify-center p-4 bg-[#190f0b]/50 rounded-2xl border border-[#5d4037]/40 shadow-inner">
-                    <span className="text-white/60 text-xs font-bold uppercase tracking-widest mb-2">Current Streak</span>
+                    <span className="text-[#d7ccc8] text-xs font-bold uppercase tracking-widest mb-2">Current Streak</span>
                     <div className="text-3xl font-bold text-[#f4ece1] flex items-center gap-2">
                       <Sparkles className="w-6 h-6 text-orange-400" />
                       4 Days
                     </div>
                   </div>
                   <div className="flex flex-col items-center justify-center p-4 bg-[#190f0b]/50 rounded-2xl border border-[#5d4037]/40 shadow-inner">
-                    <span className="text-white/60 text-xs font-bold uppercase tracking-widest mb-2">Total Words</span>
+                    <span className="text-[#d7ccc8] text-xs font-bold uppercase tracking-widest mb-2">Total Words</span>
                     <div className="text-3xl font-bold text-[#f4ece1]">
                       12,450
                     </div>
                   </div>
                   <div className="flex flex-col items-center justify-center p-4 bg-[#190f0b]/50 rounded-2xl border border-[#5d4037]/40 shadow-inner">
-                    <span className="text-white/60 text-xs font-bold uppercase tracking-widest mb-2">Hours Saved</span>
+                    <span className="text-[#d7ccc8] text-xs font-bold uppercase tracking-widest mb-2">Hours Saved</span>
                     <div className="text-3xl font-bold text-[#f4ece1]">
                       3.5h
                     </div>

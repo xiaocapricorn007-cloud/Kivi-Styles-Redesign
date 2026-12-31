@@ -153,7 +153,7 @@ test('shorthand: the microphone fills the trigger, and an entry can be added, ed
 test('a note can be opened and edited, and the edit is kept', async ({ page }) => {
   await start(page);
   await tab(page, 'ScratchPad');
-  await page.getByText('Call Mom at 6 PM').click();
+  await page.locator('.w-56.h-56', { hasText: 'Call Mom at 6 PM' }).click();
   await page.getByPlaceholder('Type your note here...').fill('Call Mom at 7 PM');
   await page.locator('.max-w-lg .lucide-x').click();
   await page.waitForTimeout(500);

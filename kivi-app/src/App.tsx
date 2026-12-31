@@ -21,7 +21,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative w-screen h-screen bg-neutral-900 overflow-hidden flex flex-col font-sans">
+      <div className="relative w-screen h-screen bg-neutral-900 overflow-clip flex flex-col font-sans">
         <MockOS 
           activeText={(!isAltPressed && !isLoading && translatedText) ? translatedText : ''} 
           mode={mode} 

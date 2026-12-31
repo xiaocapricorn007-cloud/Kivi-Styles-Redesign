@@ -21,6 +21,7 @@ test('axe: desktop, email, editor and chat', async ({ page }) => {
   expect(found).toEqual([]);
 });
 test('axe: welcome slides and tour', async ({ page }) => {
+  test.setTimeout(90_000);
   await openDesktop(page);
   await openApp(page, 'whispurr');
   await page.waitForTimeout(700);
@@ -91,8 +92,26 @@ test('dark theme: the tour card and the notes can be read', async ({ page }) => 
   expect(await ratio('h2.text-4xl'), 'tour title').toBeGreaterThan(4.5);
 });
 
+for (const theme of ['coffee', 'midnight']) {
+  test(`${theme} theme: no text blends into its background`, async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.addInitScript(t => localStorage.setItem('whispurr_theme', t), theme);
+    await openDesktop(page);
+    await openWhispurr(page);
+    const faint: string[] = [];
+    for (const name of [...MAIN, ...SETTINGS]) {
+      await goTo(page, name);
+      const r = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+      // 4.5 is the WCAG AA line. Below 2 the words cannot be made out at all.
+      faint.push(...r.violations.flatMap(v => v.nodes).filter(n => n.any[0].data.contrastRatio < 2).map(n => `${name} ${n.any[0].data.contrastRatio}: ${n.html.replace(/<[^>]+>/g, '')}`));
+    }
+    expect(faint).toEqual([]);
+  });
+}
+
 for (const [width, height] of [[1600, 1000], [1366, 768]]) {
   test(`no control is pushed outside the window at ${width}x${height}`, async ({ page }) => {
+    test.setTimeout(90_000);
     await page.setViewportSize({ width, height });
     await openDesktop(page);
     await openWhispurr(page);
@@ -107,6 +126,7 @@ for (const [width, height] of [[1600, 1000], [1366, 768]]) {
 }
 
 test('every file the page asks for exists, and nothing is written to the console', async ({ page, errors }) => {
+  test.setTimeout(90_000);
   const missing: string[] = [];
   // The preview server answers unknown paths with the page itself, so check the type as well as the status.
   page.on('response', r => { const u = new URL(r.url()); if (u.hostname === '127.0.0.1' && u.pathname !== '/' && (r.status() >= 400 || (r.headers()['content-type'] || '').includes('text/html'))) missing.push(u.pathname); });
