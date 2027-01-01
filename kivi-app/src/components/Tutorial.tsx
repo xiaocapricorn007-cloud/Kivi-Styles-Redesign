@@ -124,7 +124,7 @@ function renderSlideContent(index: number, onComplete: () => void) {
             </p>
           </div>
           <div className="mt-16 self-center w-32 h-32 rounded-full flex items-center justify-center shadow-[0_0_80px_rgba(141,110,99,0.3)] overflow-hidden border-4 border-[#3e2723]">
-            <img src="/kivi_icon.png" alt="" className="w-full h-full object-cover" />
+            <img src={`${import.meta.env.BASE_URL}kivi_icon.png`} alt="" className="w-full h-full object-cover" />
           </div>
         </div>
       );
@@ -231,7 +231,7 @@ function renderSlideContent(index: number, onComplete: () => void) {
             onClick={onComplete}
             className="px-10 py-5 bg-[#8d6e63] hover:bg-[#795548] text-[#f4ece1] font-bold rounded-2xl flex items-center gap-4 transition-all hover:scale-105 text-2xl shadow-xl hover:shadow-2xl"
           >
-            <img src="/kivi_icon.png" className="w-8 h-8 rounded-full shadow-sm" alt="Icon" />
+            <img src={`${import.meta.env.BASE_URL}kivi_icon.png`} className="w-8 h-8 rounded-full shadow-sm" alt="Icon" />
             Launch WhisPURR
           </button>
         </div>

@@ -4,6 +4,8 @@ Kivi (affectionately known as WhisPURR) is a design for a voice layer that sits 
 
 This repository contains the **MockOS Prototype**: a React and TypeScript (Vite) web app that acts out how WhisPURR would behave on a desktop. The desktop, mail, editor and chat windows are simulated.
 
+**[Try the live demo](https://xiaocapricorn007-cloud.github.io/Kivi-Styles-Redesign/)** in Chrome on a computer. It is built without a Gemini key, so it uses the local rules.
+
 ![Dictated text typed into the open mail window](docs/dictation.jpg)
 
 ## The problem

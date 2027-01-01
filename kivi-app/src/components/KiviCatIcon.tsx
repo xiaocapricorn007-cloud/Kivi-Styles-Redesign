@@ -14,7 +14,7 @@ const KiviCatIcon = React.memo(function KiviCatIcon({
 }: CatIconProps) {
   return (
     <img
-      src="/kivi_icon.png"
+      src={`${import.meta.env.BASE_URL}kivi_icon.png`}
       alt="Kivi App Icon"
       style={size ? { width: size, height: size, objectFit: 'cover', borderRadius: '50%' } : { objectFit: 'cover', borderRadius: '50%' }}
       className={className}

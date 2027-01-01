@@ -109,7 +109,7 @@ const TOUR_STEPS = [
     { id: 'CatFacts', title: 'Cat Facts', text: 'Because who doesn\'t need a fun, random cat fact to brighten their workday?' }
   ];
 
-const VIDEOS = ['/cat.mp4', '/cat2.mp4', '/cat3.mp4'];
+const VIDEOS = ['cat.mp4', 'cat2.mp4', 'cat3.mp4'].map(f => import.meta.env.BASE_URL + f);
 
 export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: string, setMode?: (m: any) => void }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
