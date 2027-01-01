@@ -53,7 +53,7 @@ test('every screen can be reached and used with the keyboard alone', async ({ pa
   await page.waitForTimeout(500);
   await tabTo('SKIP TOUR'); await page.keyboard.press('Enter');
   for (const name of MAIN.slice(1)) { await tabTo(name); await page.keyboard.press('Enter'); await expect(page.locator('h1', { hasText: name })).toBeVisible(); }
-  await tabTo('Ugine'); await page.keyboard.press('Space');
+  await tabTo('User'); await page.keyboard.press('Space');
   await tabTo('Theme'); await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Appearance' })).toBeVisible();
 });

@@ -110,7 +110,7 @@ export async function tab(page: Page, name: string) {
 }
 export async function settingsTab(page: Page, name: string) {
   const item = page.locator('div.text-sm.font-medium', { hasText: new RegExp(`^${name}$`) });
-  if (!(await item.isVisible().catch(() => false))) await page.locator('span', { hasText: /^Ugine$/ }).first().click();
+  if (!(await item.isVisible().catch(() => false))) await page.locator('span', { hasText: /^User$/ }).first().click();
   await item.click();
 }
 export const micsOn = (page: Page) => page.evaluate(() => (window as any).__mics.filter((m: any) => m.active).length);

@@ -10,6 +10,9 @@ import { StickyNote, DEFAULT_NOTES, NOTES_KEY, isNote } from '../notes';
 import { lastSentenceStart } from '../lastSentence';
 import { press } from '../press';
 
+// The name shown in the greeting, the sidebar and the profile.
+const USER_NAME = 'User';
+
 const CAT_FACTS = [
   "Cats lack a rigid collarbone, meaning that if their head can squeeze through a gap, their whole body is probably going along for the ride!",
   "They have 32 muscles in *each* ear (compared to our measly six) and can independently swivel them 180 degrees to pinpoint exactly which room you just opened the treat bag in.",
@@ -678,14 +681,14 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
         {/* Sticky Bottom Profile Section */}
         <div className="mb-6 w-full px-4 flex flex-col gap-2 shrink-0 border-t border-white/5 pt-4">
           <div 
-            {...press(() => setIsSettingsOpen(!isSettingsOpen), 'Ugine')}
+            {...press(() => setIsSettingsOpen(!isSettingsOpen), USER_NAME)}
             className={getSidebarItemClass('Profile', `flex items-center py-3 px-3 rounded-xl cursor-pointer transition-all ${isSettingsOpen ? 'bg-white/10 shadow-inner' : 'hover:bg-white/5'} ${isSidebarOpen ? 'gap-3' : 'gap-0 justify-center'}`)}
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-[#8d6e63] to-[#d7ccc8] flex items-center justify-center shrink-0 border border-[#5d4037]/50 overflow-hidden shadow-inner">
               <User className="w-5 h-5 text-white" strokeWidth={2.5} />
             </div>
             <motion.div animate={{ opacity: isSidebarOpen ? 1 : 0, width: isSidebarOpen ? 'auto' : 0 }} className="flex flex-col justify-center overflow-hidden">
-              <span className="text-sm font-medium text-white">Ugine</span>
+              <span className="text-sm font-medium text-white">{USER_NAME}</span>
             </motion.div>
           </div>
 
@@ -803,7 +806,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                       <h1 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-white flex items-center gap-2 drop-shadow-sm">
                         <span>{getTimeGreeting().text},</span>
                         <span className="bg-gradient-to-r from-orange-300 via-amber-200 to-orange-400 bg-clip-text text-transparent">
-                          Ugine
+                          {USER_NAME}
                         </span>
                         <span className="text-2xl">{getTimeGreeting().icon}</span>
                       </h1>
@@ -1636,7 +1639,7 @@ export default function WhispurrApp({ mode, setMode = () => {} }: { mode?: strin
                   <div className="w-28 h-28 shrink-0 rounded-full bg-gradient-to-tr from-[#8d6e63] to-[#d7ccc8] flex items-center justify-center border-4 border-[#5d4037]/50 shadow-[0_0_50px_rgba(141,110,99,0.3)] mb-4">
                     <User className="w-14 h-14 text-white" strokeWidth={2} />
                   </div>
-                  <h2 className="text-3xl font-extrabold text-white mb-1">Ugine</h2>
+                  <h2 className="text-3xl font-extrabold text-white mb-1">{USER_NAME}</h2>
                   <div className="text-white/50 font-medium tracking-widest uppercase text-xs mb-8">Lion Plan Member</div>
 
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 w-full mb-auto shrink-0">
